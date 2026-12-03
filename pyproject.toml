@@ -1,5 +1,5 @@
 [project]
-name = ""
+name = "bus-bot"
 version = "2.5.0"
 requires-python = ">=3.12"
 license = {text = "MIT"}
