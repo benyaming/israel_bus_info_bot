@@ -41,7 +41,7 @@ async def on_start(bot: Bot, watcher_manager: WatcherManager):
     await bot.delete_webhook(drop_pending_updates=True)
 
     if env.DOCKER_MODE:
-        await bot.set_webhook(env.WEBHOOK_URL)
+        await bot.set_webhook(env.WEBHOOK_URL, secret_token=env.WEBHOOK_SECRET)
 
     if env.METRICS_DSN and env.METRICS_TABLE_NAME:
         await aiogram_metrics.register(env.METRICS_DSN, env.METRICS_TABLE_NAME)
@@ -75,6 +75,8 @@ def main():
         webhook_requests_handler = SimpleRequestHandler(
             dispatcher=dp,
             bot=bot,
+            # Updates without Telegram's X-Telegram-Bot-Api-Secret-Token get 401.
+            secret_token=env.WEBHOOK_SECRET,
         )
         webhook_requests_handler.register(app, path=env.WEBHOOK_PATH)
         setup_application(app, dp, bot=bot)
