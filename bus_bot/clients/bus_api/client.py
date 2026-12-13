@@ -38,6 +38,11 @@ def _format_lines(routes: list[IncomingRoute]) -> list[str]:
     return lines
 
 
+def _api_headers() -> dict[str, str]:
+    # Per request, not on the client: the same AsyncClient also calls Mapbox.
+    return {'X-API-Key': env.TRANSPORT_API_KEY} if env.TRANSPORT_API_KEY else {}
+
+
 def filter_out_unsupported_stop_types(stops: list[Stop]) -> list[Stop]:
     """
     Filters out stops that are not supported by the bot.
@@ -56,7 +61,7 @@ async def _get_lines_for_stop(stop_id: int, session: AsyncClient) -> IncomingRou
     params = {'monitoring_interval': env.MONITORING_INTERVAL} 
 
     try:
-        resp = await session.get(url, params=params)
+        resp = await session.get(url, params=params, headers=_api_headers())
     except Exception as e:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
@@ -108,7 +113,7 @@ async def find_near_stops(lat: float, lng: float, session: AsyncClient) -> list[
     params = {'lat': lat, 'lng': lng, 'radius': 200}
 
     try:
-        resp = await session.get(url, params=params)
+        resp = await session.get(url, params=params, headers=_api_headers())
     except Exception as e:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
@@ -133,7 +138,7 @@ async def get_stop_by_code(stop_code: int, session: AsyncClient) -> Stop:
     url = f'{env.API_URL}/stop/by_code/{stop_code}'
 
     try:
-        resp = await session.get(url)
+        resp = await session.get(url, headers=_api_headers())
     except Exception as e:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
@@ -156,7 +161,7 @@ async def get_stop_by_id(stop_id: int, session: AsyncClient) -> Stop:
     url = f'{env.API_URL}/stop/by_id/{stop_id}'
 
     try:
-        resp = await session.get(url)
+        resp = await session.get(url, headers=_api_headers())
     except Exception as e:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
@@ -179,7 +184,7 @@ async def get_stop_by_parent_id(parent_stop_id: int, session: AsyncClient) -> li
     url = f'{env.API_URL}/stop/by_parent_id/{parent_stop_id}'
 
     try:
-        resp = await session.get(url)
+        resp = await session.get(url, headers=_api_headers())
     except Exception as e:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()

@@ -30,6 +30,11 @@ class Env(BaseSettings):
     DB_COLLECTION_NAME: str
 
     API_URL: str
+    # Key for israel-public-transport-api, sent as X-API-Key on requests to
+    # API_URL only (the shared HTTP client also talks to Mapbox). Without one
+    # the API serves only its keyless per-IP quota, or refuses outright. Not
+    # API_KEY: that name is the API's own upstream SIRI credential.
+    TRANSPORT_API_KEY: str | None = None
     MAPBOX_TOKEN: str
 
     PERIOD: int = 5  # how often message updates (seconds)
