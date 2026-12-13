@@ -29,7 +29,7 @@ def _run(call, api_key, monkeypatch) -> httpx.Request:
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(404, json={'detail': {'code': 1}})
+        return httpx.Response(422, json={'detail': {'code': 1}})
 
     async def go():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as session:

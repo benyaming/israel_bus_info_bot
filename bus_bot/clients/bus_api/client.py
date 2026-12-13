@@ -1,9 +1,10 @@
 import logging
 
 from pydantic import TypeAdapter
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
 from bus_bot.clients.bus_api.exceptions import exception_by_codes, ApiNotRespondingError, ApiTimeoutError
+from bus_bot.exceptions import BotError
 from bus_bot.clients.bus_api.models import IncomingRoutesResponse, Stop, IncomingRoute, StopType
 from bus_bot.config import env
 
@@ -43,6 +44,22 @@ def _api_headers() -> dict[str, str]:
     return {'X-API-Key': env.TRANSPORT_API_KEY} if env.TRANSPORT_API_KEY else {}
 
 
+def _api_error(resp: Response, non_json: type[BotError] = ApiNotRespondingError) -> BotError:
+    """Map an error response to a BotError, whatever shape its body has."""
+    try:
+        body = resp.json()
+    except Exception:
+        return non_json()
+
+    detail = body.get('detail') if isinstance(body, dict) else None
+    code = detail.get('code') if isinstance(detail, dict) else None
+    # Codes mean something only on the API's 422 (GTFS: 1 = no such stop). SIRI reuses
+    # code 1 with 400 for any failed upstream status, which is not a missing stop.
+    if resp.status_code == 422 and type(code) is int:
+        return exception_by_codes.get(code, ApiNotRespondingError)()
+    return ApiNotRespondingError()
+
+
 def filter_out_unsupported_stop_types(stops: list[Stop]) -> list[Stop]:
     """
     Filters out stops that are not supported by the bot.
@@ -66,18 +83,9 @@ async def _get_lines_for_stop(stop_id: int, session: AsyncClient) -> IncomingRou
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.status_code > 400:
-        logging.error((resp.read()).decode('utf-8'))
-        try:
-            body = resp.json()
-        except Exception as _:
-            raise ApiTimeoutError
-
-        code = body.get('detail', {}).get('code', 3)
-        exc = exception_by_codes.get(code, ApiNotRespondingError)
-
-        logger.error(body)
-        raise exc()
+    if resp.is_error:
+        logger.error(resp.text)
+        raise _api_error(resp, non_json=ApiTimeoutError)
 
     data = resp.json()
     arriving_lines = IncomingRoutesResponse(**data)
@@ -118,14 +126,9 @@ async def find_near_stops(lat: float, lng: float, session: AsyncClient) -> list[
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.status_code > 400:
-        body = resp.json()
-        code = body.get('detail', {}).get('code', 3)
-        exc = exception_by_codes.get(code, 3)
-
-        logger.error(body)
-        raise exc
-    resp.raise_for_status()
+    if resp.is_error:
+        logger.error(resp.text)
+        raise _api_error(resp)
 
     data = resp.json()
     stops = TypeAdapter(list[Stop]).validate_python(data)
@@ -143,14 +146,9 @@ async def get_stop_by_code(stop_code: int, session: AsyncClient) -> Stop:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.status_code > 400:
-        body = resp.json()
-        code = body.get('detail', {}).get('code', 3)
-        exc = exception_by_codes.get(code, 3)
-
-        logger.error(body)
-        raise exc
-    resp.raise_for_status()
+    if resp.is_error:
+        logger.error(resp.text)
+        raise _api_error(resp)
 
     data = resp.json()
     stop = Stop(**data)
@@ -166,14 +164,9 @@ async def get_stop_by_id(stop_id: int, session: AsyncClient) -> Stop:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.status_code > 400:
-        body = resp.json()
-        code = body.get('detail', {}).get('code', 3)
-        exc = exception_by_codes.get(code, 3)
-
-        logger.error(body)
-        raise exc
-    resp.raise_for_status()
+    if resp.is_error:
+        logger.error(resp.text)
+        raise _api_error(resp)
 
     data = resp.json()
     stop = Stop(**data)
@@ -189,14 +182,9 @@ async def get_stop_by_parent_id(parent_stop_id: int, session: AsyncClient) -> li
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.status_code > 400:
-        body = resp.json()
-        code = body.get('detail', {}).get('code', 3)
-        exc = exception_by_codes.get(code, 3)
-
-        logger.error(body)
-        raise exc
-    resp.raise_for_status()
+    if resp.is_error:
+        logger.error(resp.text)
+        raise _api_error(resp)
 
     data = resp.json()
     stops = TypeAdapter(list[Stop]).validate_python(data)
