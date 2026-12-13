@@ -66,7 +66,11 @@ def test_json_error(name, status, body, expected, monkeypatch):
 
 
 @pytest.mark.parametrize('name', CALLS)
-def test_non_json_error(name, monkeypatch):
-    response = httpx.Response(502, text='<html>bad gateway</html>', headers={'content-type': 'text/html'})
+@pytest.mark.parametrize('response', [
+    httpx.Response(502, text='<html>bad gateway</html>', headers={'content-type': 'text/html'}),
+    # The shared client does not follow redirects; an empty 307 (trailing-slash redirect) is no JSON.
+    httpx.Response(307, headers={'location': 'http://api.test/x/'}),
+], ids=['502-html', '307-empty'])
+def test_non_json_error(name, response, monkeypatch):
     expected = ApiTimeoutError if name == 'lines' else ApiNotRespondingError
     _run(CALLS[name], response, expected, monkeypatch)

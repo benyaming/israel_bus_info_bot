@@ -83,7 +83,7 @@ async def _get_lines_for_stop(stop_id: int, session: AsyncClient) -> IncomingRou
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.is_error:
+    if not resp.is_success:
         logger.error(resp.text)
         raise _api_error(resp, non_json=ApiTimeoutError)
 
@@ -126,7 +126,7 @@ async def find_near_stops(lat: float, lng: float, session: AsyncClient) -> list[
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.is_error:
+    if not resp.is_success:
         logger.error(resp.text)
         raise _api_error(resp)
 
@@ -146,7 +146,7 @@ async def get_stop_by_code(stop_code: int, session: AsyncClient) -> Stop:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.is_error:
+    if not resp.is_success:
         logger.error(resp.text)
         raise _api_error(resp)
 
@@ -164,7 +164,7 @@ async def get_stop_by_id(stop_id: int, session: AsyncClient) -> Stop:
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.is_error:
+    if not resp.is_success:
         logger.error(resp.text)
         raise _api_error(resp)
 
@@ -182,7 +182,7 @@ async def get_stop_by_parent_id(parent_stop_id: int, session: AsyncClient) -> li
         logger.error(f'{e}: failed to open api url [{url}]!')
         raise ApiNotRespondingError()
 
-    if resp.is_error:
+    if not resp.is_success:
         logger.error(resp.text)
         raise _api_error(resp)
 
