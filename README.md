@@ -10,7 +10,7 @@ The bot will send you information about buses that comes soon.
 <br>
 <img src="https://telegra.ph/file/35db2920175d05b717e3c.png" width=450px>
 
-The message with lines will update every few seconds untill either:
+The message with lines will update every few seconds until either:
 - timout 15 minutes will rich
 - "Stop updating" button will press
 - another station id will send
